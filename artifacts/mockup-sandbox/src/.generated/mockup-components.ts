@@ -4,6 +4,7 @@ export const modules: ModuleMap = {
   "./components/mockups/quotekit-app/AILoading.tsx": () => import("../components/mockups/quotekit-app/AILoading.tsx"),
   "./components/mockups/quotekit-app/Clients.tsx": () => import("../components/mockups/quotekit-app/Clients.tsx"),
   "./components/mockups/quotekit-app/Dashboard.tsx": () => import("../components/mockups/quotekit-app/Dashboard.tsx"),
+  "./components/mockups/quotekit-app/EmptyStates.tsx": () => import("../components/mockups/quotekit-app/EmptyStates.tsx"),
   "./components/mockups/quotekit-app/Invoices.tsx": () => import("../components/mockups/quotekit-app/Invoices.tsx"),
   "./components/mockups/quotekit-app/ProposalBuilder.tsx": () => import("../components/mockups/quotekit-app/ProposalBuilder.tsx"),
   "./components/mockups/quotekit-app/ProposalDetail.tsx": () => import("../components/mockups/quotekit-app/ProposalDetail.tsx"),
