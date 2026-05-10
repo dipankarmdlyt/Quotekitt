@@ -9,5 +9,6 @@ export const modules: ModuleMap = {
   "./components/mockups/quotekit-app/ProposalDetail.tsx": () => import("../components/mockups/quotekit-app/ProposalDetail.tsx"),
   "./components/mockups/quotekit-app/Proposals.tsx": () => import("../components/mockups/quotekit-app/Proposals.tsx"),
   "./components/mockups/quotekit-app/PublicProposal.tsx": () => import("../components/mockups/quotekit-app/PublicProposal.tsx"),
-  "./components/mockups/quotekit-app/Settings.tsx": () => import("../components/mockups/quotekit-app/Settings.tsx")
+  "./components/mockups/quotekit-app/Settings.tsx": () => import("../components/mockups/quotekit-app/Settings.tsx"),
+  "./components/mockups/quotekit-app/UpgradeModal.tsx": () => import("../components/mockups/quotekit-app/UpgradeModal.tsx")
 };
