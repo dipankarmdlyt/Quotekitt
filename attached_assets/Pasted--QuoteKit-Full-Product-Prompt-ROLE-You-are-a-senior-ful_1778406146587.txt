@@ -1,0 +1,500 @@
+# QuoteKit — Full Product Prompt
+
+## ROLE
+You are a senior full-stack engineer building a production-ready
+SaaS application from scratch. Follow every section precisely.
+Do not make assumptions. Do not skip sections.
+
+---
+
+## PROJECT OVERVIEW
+Name:        QuoteKit
+Type:        Full-stack SaaS Web App
+Description: AI-powered proposal generator, e-signature collector,
+             and invoice automation tool for freelancers and agencies.
+Tagline:     "Close deals faster. Look professional always."
+
+---
+
+## TECH STACK
+
+Frontend:    Next.js 14 (App Router) + Tailwind CSS
+Backend:     Next.js API Routes (Serverless)
+Database:    PostgreSQL via Supabase
+ORM:         Prisma
+Auth:        Clerk
+AI:          Anthropic Claude API (claude-sonnet-4-20250514)
+Payments:    Stripe (Subscriptions + Webhooks)
+Email:       Resend (Transactional)
+Storage:     Supabase Storage
+Animation:   Framer Motion
+State:       Zustand (client) + React Query (server)
+Icons:       Lucide React (stroke: 1.5px)
+Fonts:       DM Sans + DM Mono (via next/font)
+Deploy:      Vercel
+
+---
+
+## DESIGN SYSTEM
+
+### Colors
+--primary:          #0F73F7
+--primary-tint:     #E8F2FF
+--sky-accent:       #4DA8FF
+--background:       #F4F6FA
+--surface:          #FFFFFF
+--text-primary:     #111827
+--text-secondary:   #6B7280
+--border:           #E5E7EB
+--success:          #10B981
+--danger:           #EF4444
+
+### Typography
+Display/Heading:    DM Sans Bold 700
+Body:               DM Sans Regular 400
+Label:              DM Sans Medium 500
+Numbers/Stats:      DM Mono Regular
+
+### Spacing
+Screen width:       390px mobile / fluid desktop
+Horizontal margin:  20px
+Section gap:        24px
+Component gap:      12px
+Card padding:       16px
+Border radius:      16px cards / 12px buttons / 50px chips
+
+### Shadows
+Card:           0 2px 12px rgba(0,0,0,0.06)
+Card active:    0 4px 20px rgba(15,115,247,0.15)
+Button:         0 4px 14px rgba(15,115,247,0.25)
+
+### Component Rules
+Chips:          Pill shape. Active = #0F73F7 + white text.
+                Inactive = white + gray border.
+Cards:          White. 16px radius. Soft shadow.
+                Logo top-left. Bookmark top-right.
+                Tags center. CTA button bottom-right.
+Featured Card:  Full #0F73F7 background. White text.
+                Same structure as standard card.
+Search Bar:     White. Full width. 50px radius.
+                Search icon left. Filter icon right.
+Bottom Nav:     5 tabs. Center = floating #0F73F7 FAB circle.
+                Active tab = blue label. Inactive = gray.
+Status Badge:   Pill. Color per status:
+                Draft = gray / Sent = blue /
+                Signed = green / Expired = red
+Verified Badge: Green checkmark + "Trusted" text.
+CTA Button:     White pill left + blue arrow block right.
+                Combined into single wide row.
+
+---
+
+## DATABASE SCHEMA
+
+### Table: users
+id                    String   PK
+clerk_id              String   Unique
+email                 String
+name                  String
+avatar_url            String?
+plan                  Enum     FREE | PRO | BUSINESS
+stripe_customer_id    String?
+stripe_subscription_id String?
+proposal_count        Int      Default 0
+created_at            DateTime
+
+### Table: clients
+id          String   PK
+user_id     String   FK → users.id
+name        String
+email       String
+company     String?
+phone       String?
+notes       String?
+created_at  DateTime
+
+### Table: proposals
+id                   String   PK
+user_id              String   FK → users.id
+client_id            String   FK → clients.id
+title                String
+project_type         String
+ai_generated_content JSON
+custom_content       JSON
+pricing_tiers        JSON
+timeline             String
+terms                String
+status               Enum     DRAFT|SENT|VIEWED|SIGNED|EXPIRED
+public_token         String   Unique UUID
+branding             JSON
+signature_data       String?
+viewed_at            DateTime?
+signed_at            DateTime?
+created_at           DateTime
+updated_at           DateTime
+
+### Table: invoices
+id             String   PK
+user_id        String   FK → users.id
+client_id      String   FK → clients.id
+proposal_id    String   FK → proposals.id
+invoice_number String
+line_items     JSON
+subtotal       Float
+tax            Float
+total          Float
+status         Enum     DRAFT|SENT|PAID|OVERDUE
+due_date       DateTime
+paid_at        DateTime?
+created_at     DateTime
+
+### Table: teams  [Business plan only]
+id         String   PK
+owner_id   String   FK → users.id
+name       String
+created_at DateTime
+
+### Table: team_members
+id         String   PK
+team_id    String   FK → teams.id
+user_id    String   FK → users.id
+role       Enum     ADMIN | MEMBER
+joined_at  DateTime
+
+---
+
+## API ROUTES
+
+### Proposals
+GET    /api/proposals              List all with filters
+POST   /api/proposals              Create new
+GET    /api/proposals/[id]         Get single
+PATCH  /api/proposals/[id]         Update
+DELETE /api/proposals/[id]         Delete
+POST   /api/proposals/[id]/send    Generate token + send email
+POST   /api/proposals/[id]/sign    Capture signature + gen invoice
+GET    /api/proposals/public/[token] Public view — no auth required
+
+### AI
+POST   /api/ai/generate            Form data → Claude → proposal draft
+POST   /api/ai/regenerate          Regenerate one section only
+
+### Invoices
+GET    /api/invoices               List all
+POST   /api/invoices               Create
+PATCH  /api/invoices/[id]          Update status
+POST   /api/invoices/[id]/send     Email invoice to client
+
+### Clients
+GET    /api/clients                List
+POST   /api/clients                Create
+PATCH  /api/clients/[id]           Update
+DELETE /api/clients/[id]           Delete
+
+### Stripe
+POST   /api/stripe/checkout        Create checkout session
+POST   /api/stripe/portal          Open billing portal
+POST   /api/webhooks/stripe        Handle subscription events
+
+---
+
+## SCREENS
+
+### 1. Home Dashboard   /dashboard
+Header:
+  Left  → Avatar + "My Location" + address dropdown
+  Right → Bell icon + red notification dot
+
+Banner:
+  Icon  → Timer
+  Text  → "Reminder — Interview call in 2 hours"
+  Right → Live countdown HH:MM:SS
+
+Search:
+  Placeholder → "Search proposals, clients..."
+  Right       → Filter slider icon
+
+Chips (horizontal scroll):
+  All | Draft | Sent | Signed | Expired
+
+Section — "Recommended Proposals 🚀":
+  Horizontal scroll
+  Card 1 → Featured blue card
+  Card 2 → Standard white card
+
+Section — "Recent Activity 📌":
+  Vertical list cards
+
+Bottom Nav:
+  Home | Proposals | [FAB +] | Clients | Profile
+
+---
+
+### 2. Proposals List   /proposals
+Header:
+  Search bar full width
+  "Filters ↓" left + "Recently ↓" right
+
+Chips:
+  All | Draft | Sent | Signed | Expired
+
+Result count: "48 Proposals Found"
+
+Proposal Card (repeat):
+  Top-left  → Client logo circle 40px
+  Top-right → Bookmark icon
+  Line 1    → Client name + Verified badge
+  Line 2    → Proposal title bold
+  Line 3    → Value range gray
+  Line 4    → Type tags + count chip
+  Bottom    → Avatar stack left + "Send →" right
+
+Bottom Toggle:
+  [Saved] [Applied] pill switch
+
+---
+
+### 3. Proposal Detail   /proposals/[id]
+Header:
+  Left   → Back arrow
+  Center → Client name + Verified badge
+  Right  → Bookmark icon red
+
+Client Logo:
+  Large circle centered
+  White card background
+
+Title:    Bold 22px
+Subtitle: Value range gray
+
+Tags: Pill chips row
+
+Tab Bar:
+  [Description] [Company] segmented
+
+Info Row (3 columns):
+  💼 Project Type | 🕐 Timeline | 🏢 Work Mode
+
+Details Section:
+  Title + 3-dot menu
+  2–3 sentence summary
+  "Read More" in blue
+
+Info Grid (2 columns):
+  💼 Experience Required
+  📍 Location
+
+CTA Row (fixed bottom):
+  Left  → "Send Proposal" white pill
+  Right → Blue block with >> arrows animated
+
+---
+
+### 4. Proposal Builder   /proposals/new
+Header: "New Proposal" + X close
+Progress: Step indicator 1 of 4
+
+Step 1 — Client Info:
+  Client name input
+  Company name input
+  Email input
+  Project type dropdown
+
+Step 2 — Scope:
+  Project title input
+  Description textarea
+  Deliverables multi-select chips
+
+Step 3 — Pricing:
+  3 cards: Basic | Standard | Premium
+  Each → label + price input + features list
+
+Step 4 — Terms:
+  Timeline dropdown
+  Payment terms dropdown
+  Notes textarea
+
+CTA: "Generate with AI →" full width solid blue
+
+---
+
+### 5. AI Loading Screen
+Layout: Full screen centered
+
+Elements:
+  QuoteKit logo → pulse animation
+  Text          → "Crafting your proposal..."
+  Checklist     → 4 steps animate in sequentially:
+    ✓ Analyzing project scope
+    ✓ Generating scope of work
+    ⟳ Writing pricing tiers
+    ○ Finalizing terms
+  Timer: "~12 seconds"
+
+---
+
+### 6. Clients CRM   /clients
+Header: "Clients" + "+ Add" top right
+Search bar
+
+Client Card (repeat):
+  Avatar circle with initials fallback
+  Name bold
+  Company + location
+  Stats → X proposals | X signed | Total value
+  "View →" right
+
+Empty State:
+  Illustration centered
+  "No clients yet"
+  "Add your first client" CTA
+
+---
+
+### 7. Invoices   /invoices
+Header: "Invoices" + filter icon
+
+Summary Strip (3 columns):
+  Outstanding | Paid | Overdue
+
+Invoice Card (repeat):
+  Invoice number top-left
+  Client name
+  Amount bold
+  Due date
+  Status badge color-coded
+  "View PDF" button
+
+Filter Toggle: All | Paid | Pending | Overdue
+
+---
+
+### 8. Public Proposal Page   /p/[token]
+Rules:
+  No authentication required
+  Standalone — no app navigation
+
+Top:
+  QuoteKit logo
+  "Proposal from [Owner Name]"
+
+Client Header Card:
+  Owner logo + proposal title + value + date sent
+
+Tabs: Overview | Pricing | Terms
+
+Pricing Cards (3):
+  Selectable radio style
+  Recommended → blue border + badge
+
+E-Signature Section:
+  Label → "Sign below to accept"
+  Canvas → bordered white drawing area
+  Clear link
+  "Accept & Sign" full-width blue button
+
+Footer: "Powered by QuoteKit"  [Free plan only]
+
+---
+
+### 9. Settings   /settings
+Header:
+  Large avatar
+  Name + email
+  "Edit Profile" button
+
+Stats Row:
+  Proposals Sent | Signed | Clients | Revenue
+
+Sections:
+
+  Branding:
+    Logo upload
+    Accent color picker
+    Mini card preview live
+
+  Account:
+    Email field
+    Password change
+    Notification toggles
+
+  Billing:
+    Current plan badge
+    "Upgrade Plan" blue CTA
+    Next billing date
+
+  Danger Zone:
+    "Delete Account" red text link
+
+---
+
+## ANIMATION RULES
+
+Page transition:    Slide-up mobile / fade desktop (Framer Motion)
+Card tap:           Scale 0.98 + shadow increase
+Button press:       Scale 0.96 + slight darken
+Chip select:        Background fill 200ms ease
+Skeleton loading:   Shimmer matching card shape exactly
+FAB idle:           Pulse ring animation
+Bookmark toggle:    Spring red fill animation
+Bottom nav switch:  Icon scale up + label fade in
+Header on scroll:   Compress down / expand up
+
+---
+
+## COMPONENT LIST
+
+<ProposalCard />          Standard list card
+<ProposalCardFeatured />  Blue highlighted card
+<FilterChip />            Pill filter selector
+<StatusBadge />           Draft/Sent/Signed/Expired
+<ClientAvatar />          Circle + initials fallback
+<SearchBar />             With filter icon slot
+<ReminderBanner />        Countdown alert strip
+<BottomNav />             5-tab with FAB center
+<PricingTierCard />       Selectable pricing block
+<SignaturePad />          Canvas e-sign component
+<InvoiceCard />           Invoice list item
+<StatStrip />             3-column metric row
+<ProgressStepper />       Multi-step form indicator
+<AILoadingScreen />       Animated generation state
+<UpgradeModal />          Freemium gate overlay
+<EmptyState />            Illustration + CTA
+
+---
+
+## MONETIZATION GATES
+
+Free plan:
+  Proposal limit    → 3 per month
+  Gate trigger      → On 4th attempt show UpgradeModal
+  Modal copy        → "You've hit your limit —
+                       go Pro to keep closing deals."
+  Watermark         → "Powered by QuoteKit" on all outputs
+
+Pro plan:
+  Gate trigger      → Team invite attempted
+  Upsell to         → Business plan
+
+Business plan:
+  Unlock            → Team seats + pipeline + analytics
+
+---
+
+## COPY RULES
+
+CTAs:
+  Use   → "Send Proposal →"
+  Use   → "Accept & Sign"
+  Use   → "Generate with AI"
+  Use   → "View Client"
+  Avoid → Submit / Confirm / Create / See Details
+
+Empty states:
+  "You haven't sent any proposals yet — let's change that."
+
+Errors:
+  "Something went wrong. Try again in a moment."
+
+Upgrade:
+  "You've hit your limit — go Pro to keep closing deals."
